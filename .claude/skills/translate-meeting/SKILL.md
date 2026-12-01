@@ -11,7 +11,8 @@ Pipeline: **Fathom** (speaker names, summary) → **Whisper locally** (source-la
 Everything runs on this machine; only transcript text goes to Claude. Never upload the recording anywhere.
 
 Scripts live next to this file in `scripts/` and run with `uv run` (dependencies are declared inside each
-script, no venv needed). `S=.claude/skills/translate-meeting/scripts` below.
+script, no venv needed). Always call them by the absolute `${CLAUDE_SKILL_DIR}/scripts/...` path —
+you work from the output dir, so a relative path breaks.
 Work in `output/<meeting-slug>/` (gitignored). Keep the user posted with short progress lines and ETAs.
 
 ## 0. Ask only what you can't infer
@@ -44,7 +45,7 @@ only for text, speakers and the sync check — never to time subtitles.
 ## 3. Transcribe (background, longest step)
 ```bash
 ffmpeg -v error -i "<video>" -vn -ac 1 -ar 16000 audio.wav
-uv run $S/transcribe.py audio.wav segments.jsonl --language de     # run_in_background
+uv run ${CLAUDE_SKILL_DIR}/scripts/transcribe.py audio.wav segments.jsonl --language de     # run_in_background
 ```
 - Writes `segments.jsonl` (+ `speech.json`, VAD speech regions). Prints `progress <done>/<total>` per minute
   of audio — use the first two progress lines to give the user an ETA. After the main pass it re-transcribes,
@@ -55,7 +56,7 @@ uv run $S/transcribe.py audio.wav segments.jsonl --language de     # run_in_back
 
 ## 4. Speakers + translation
 ```bash
-uv run $S/build_srt.py prep segments.jsonl fathom.txt     # omit fathom.txt if none → no speaker names
+uv run ${CLAUDE_SKILL_DIR}/scripts/build_srt.py prep segments.jsonl fathom.txt     # omit fathom.txt if none → no speaker names
 ```
 `lines.tsv` = `N⇥Speaker⇥max_chars⇥source text`. Split it into chunks of ~350 lines (`split -n l/K`) and
 translate all chunks **in parallel with subagents**, one per chunk, with this prompt (fill the blanks):
@@ -78,8 +79,8 @@ For a short meeting (<300 lines) translate it yourself instead of spawning agent
 
 ## 5. Build and check the subtitles — fix before burning
 ```bash
-uv run $S/build_srt.py build segments.jsonl lines.tsv translated.tsv final.srt
-uv run $S/build_srt.py check segments.jsonl final.srt fathom.txt
+uv run ${CLAUDE_SKILL_DIR}/scripts/build_srt.py build segments.jsonl lines.tsv translated.tsv final.srt
+uv run ${CLAUDE_SKILL_DIR}/scripts/build_srt.py check segments.jsonl final.srt fathom.txt
 ```
 `check` exits 1 on hard failures. Expect: Fathom turns within 2 s ≥ 90% (constant offset is normal).
 - `FAIL … speech regions have no subtitle`: speech nothing transcribed. `transcribe.py` already re-runs
@@ -102,7 +103,7 @@ usually less than half the original's size.
 
 ## 7. Verify the actual video — never say "done" before this
 1. `ffprobe` both files: same duration (±0.1 s) and video frame count.
-2. `uv run $S/burncheck.py "<video>" "<out>.mp4" final.srt` → 0 mismatches.
+2. `uv run ${CLAUDE_SKILL_DIR}/scripts/burncheck.py "<video>" "<out>.mp4" final.srt` → 0 mismatches.
 3. **Look at frames yourself** (`ffmpeg -ss T -i out.mp4 -frames:v 1 f.png`, then Read the image) at: the first
    cue, the first three speaker changes, three random cues. Confirm the text is readable and, where the
    video shows an active-speaker highlight, that the named speaker is the one talking.
