@@ -1,0 +1,13 @@
+output/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.wav
+*.m4a
+*.mp3
+*.srt
+*.jsonl
+*.tsv
+__pycache__/
+.DS_Store

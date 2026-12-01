@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run:*)",
+      "Bash(uv --version)",
+      "Bash(ffmpeg:*)",
+      "Bash(ffprobe:*)",
+      "mcp__claude_ai_Fathom_Your_Meeting_Intelligence_Layer__get_recording_by_url",
+      "mcp__claude_ai_Fathom_Your_Meeting_Intelligence_Layer__get_meeting_transcript",
+      "mcp__claude_ai_Fathom_Your_Meeting_Intelligence_Layer__get_meeting_summary"
+    ]
+  }
+}
